@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#355548">
+<meta name="description" content="Aplikasi budgeting acara lamaran, simpan catatan langsung di HP.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Budget Lamaran</title>
+<style>
+:root{--sage:#355548;--sage2:#e5ede5;--cream:#f7f3e9;--ink:#26352e;--muted:#68756d;--line:#e4e7df;--white:#fff;--red:#a33b35}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--sage);color:white;padding:24px 18px 22px;border-radius:0 0 24px 24px}
+.brand{font-size:11px;letter-spacing:2px;color:#dce7dd;font-weight:700}
+h1{font-size:26px;margin:8px 0 4px}.sub{font-size:13px;color:#e0e9e1}
+main{max-width:680px;margin:auto;padding:15px;display:grid;gap:13px}
+.card{background:var(--white);border-radius:17px;padding:15px;box-shadow:0 2px 10px #243b2d0c}
+label{display:block;font-size:12px;color:var(--muted);margin:7px 0 5px}
+input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;outline-color:var(--sage)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--sage)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--sage2);border-radius:13px;padding:13px;min-width:0}
+.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:17px;margin-top:6px;overflow-wrap:anywhere}
+h2{font-size:17px;margin:0 0 10px}.muted{color:var(--muted);font-size:12px}
+.row{display:flex;gap:9px;align-items:center}.row>*{min-width:0}.row .grow{flex:1}
+button{border:0;border-radius:11px;padding:11px 14px;background:var(--sage);color:white;font-weight:650;font-size:14px}
+button.secondary{background:var(--sage2);color:var(--sage)}button.danger{background:#f8e9e7;color:var(--red)}
+.item{border:1px solid var(--line);padding:10px;border-radius:13px;margin-top:9px}
+.itemtop{display:flex;gap:9px;align-items:center}.itemtop input[type=text]{flex:1;font-weight:650}
+.itembottom{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:6px}
+.itembottom input{max-width:210px}
+progress{width:100%;height:9px;accent-color:var(--sage)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:4px 10px 25px}
+@media(min-width:560px){main{padding:20px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">WEDDING PLANNER</div>
+ <h1>Budget Lamaran</h1>
+ <div class="sub">Atur anggaran hari spesialmu dengan tenang.</div>
+</header>
+<main>
+ <section class="card">
+  <h2>Rencana acara</h2>
+  <label>Total anggaran (Rp)</label><input id="budget" type="number" min="0" inputmode="numeric" value="10000000">
+  <div class="row">
+   <div class="grow"><label>Tanggal / bulan acara</label><input id="date" value="Februari 2027"></div>
+   <div class="grow"><label>Jumlah tamu</label><input id="guests" type="number" min="0" inputmode="numeric" value="30"></div>
+  </div>
+ </section>
+ <section class="stats">
+  <div class="stat"><small>Total pengeluaran</small><strong id="total">Rp0</strong></div>
+  <div class="stat"><small>Sisa anggaran</small><strong id="remaining">Rp0</strong></div>
+ </section>
+ <section class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Pemakaian anggaran</h2><span id="percent" class="muted">0%</span></div>
+  <progress id="progress" max="100" value="0"></progress>
+ </section>
+ <section class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Daftar kebutuhan</h2><span id="count" class="muted"></span></div>
+  <p class="muted">Ubah nama atau nominal, centang jika sudah dibeli/dibayar.</p>
+  <div id="items"></div>
+ </section>
+ <section class="card">
+  <h2>Tambah kebutuhan</h2>
+  <label>Nama kebutuhan</label><input id="newName" placeholder="Contoh: hantaran buah">
+  <label>Nominal (Rp)</label><input id="newAmount" type="number" min="0" inputmode="numeric" placeholder="Contoh: 150000">
+  <button id="add" style="width:100%;margin-top:10px">＋ Tambah kebutuhan</button>
+ </section>
+ <section class="card">
+  <h2>Catatan lamaran</h2>
+  <textarea id="notes" rows="4" placeholder="Catat DP, vendor, barang yang perlu dibeli, dan lainnya..."></textarea>
+  <p class="muted">Perubahan tersimpan otomatis di penyimpanan browser HP ini.</p>
+  <div class="actions">
+   <button class="secondary" id="export">Unduh cadangan data</button>
+   <button class="danger" id="reset">Reset semua data</button>
+  </div>
+ </section>
+</main>
+<footer>Budget Lamaran · Data tersimpan di perangkat ini</footer>
+<script>
+const KEY='budget-lamaran-v1';
+const defaults=[
+ {id:1,name:'Catering',amount:450000,paid:false},
+ {id:2,name:'Snack dan kue',amount:500000,paid:false},
+ {id:3,name:'Dekorasi',amount:500000,paid:false},
+ {id:4,name:'Makeup',amount:500000,paid:false},
+ {id:5,name:'Baju lamaran',amount:500000,paid:false},
+ {id:6,name:'Cincin',amount:1000000,paid:false},
+ {id:7,name:'Seserahan',amount:1500000,paid:false},
+ {id:8,name:'Dokumentasi',amount:500000,paid:false},
+ {id:9,name:'Souvenir',amount:250000,paid:false},
+ {id:10,name:'Lain-lain',amount:300000,paid:false}
+];
+let state;
+try{state=JSON.parse(localStorage.getItem(KEY))||null}catch(e){state=null}
+if(!state)state={budget:10000000,date:'Februari 2027',guests:30,notes:'',items:defaults};
+const $=id=>document.getElementById(id);
+const rupiah=n=>'Rp'+(Number(n)||0).toLocaleString('id-ID');
+function save(){localStorage.setItem(KEY,JSON.stringify(state));renderSummary()}
+function renderSummary(){
+ const total=state.items.reduce((a,x)=>a+(Number(x.amount)||0),0),budget=Number(state.budget)||0,remain=budget-total,pct=budget>0?Math.round(total/budget*100):0;
+ $('total').textContent=rupiah(total);$('remaining').textContent=rupiah(remain);$('remaining').style.color=remain<0?'#a33b35':'#355548';
+ $('percent').textContent=pct+'%';$('progress').value=Math.min(100,Math.max(0,pct));$('count').textContent=state.items.length+' item';
+}
+function renderItems(){
+ $('items').innerHTML='';
+ state.items.forEach(x=>{
+  const el=document.createElement('div');el.className='item';
+  const top=document.createElement('div');top.className='itemtop';
+  const check=document.createElement('input');check.type='checkbox';check.checked=!!x.paid;check.setAttribute('aria-label','Sudah dibeli');
+  check.addEventListener('change',()=>{x.paid=check.checked;save()});
+  const name=document.createElement('input');name.type='text';name.value=x.name;name.setAttribute('aria-label','Nama kebutuhan');
+  name.addEventListener('input',()=>{x.name=name.value;save()});
+  const del=document.createElement('button');del.className='danger';del.textContent='Hapus';del.addEventListener('click',()=>{state.items=state.items.filter(y=>y.id!==x.id);save();renderItems()});
+  top.append(check,name,del);
+  const bottom=document.createElement('div');bottom.className='itembottom';
+  const amount=document.createElement('input');amount.type='number';amount.min='0';amount.inputMode='numeric';amount.value=x.amount;amount.setAttribute('aria-label','Nominal rupiah');
+  amount.addEventListener('input',()=>{x.amount=Number(amount.value)||0;save()});
+  const status=document.createElement('span');status.className='muted';status.textContent=x.paid?'Sudah dibeli/dibayar':'Belum dibeli';
+  check.addEventListener('change',()=>status.textContent=x.paid?'Sudah dibeli/dibayar':'Belum dibeli');
+  bottom.append(amount,status);el.append(top,bottom);$('items').append(el);
+ });
+ renderSummary();
+}
+['budget','date','guests','notes'].forEach(id=>$(id).addEventListener('input',()=>{state[id]=id==='budget'||id==='guests'?Number($(id).value)||0:$(id).value;save()}));
+$('add').addEventListener('click',()=>{const name=$('newName').value.trim();if(!name){$('newName').focus();return}state.items.push({id:Date.now(),name,amount:Number($('newAmount').value)||0,paid:false});$('newName').value='';$('newAmount').value='';save();renderItems()});
+$('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cadangan-budget-lamaran.json';a.click();URL.revokeObjectURL(a.href)});
+$('reset').addEventListener('click',()=>{if(confirm('Hapus semua perubahan dan kembalikan contoh awal?')){state={budget:10000000,date:'Februari 2027',guests:30,notes:'',items:defaults.map(x=>({...x}))};save();$('budget').value=state.budget;$('date').value=state.date;$('guests').value=state.guests;$('notes').value='';renderItems()}});
+$('budget').value=state.budget;$('date').value=state.date;$('guests').value=state.guests;$('notes').value=state.notes;renderItems();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
